@@ -1,0 +1,27 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "blender": {
+        "type": "local",
+        "command": ["blender-mcp"],
+        "disabled": true
+      },
+      "reaper": {
+        "type": "local",
+        "command": ["reaper-mcp-server"],
+        "disabled": true
+      },
+      "unreal": {
+        "type": "remote",
+        "url": "http://127.0.0.1:8000/mcp",
+        "disabled": true
+      },
+      "davinci": {
+        "type": "local",
+        "command": ["unofficial-davinci-mcp"],
+        "disabled": false
+      }
+    }
+  }
+}

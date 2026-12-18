@@ -1,0 +1,41 @@
+{
+  "schema_version": 2,
+  "node_id": "worker-node-01",
+  "label": "Secondary Worker PC (GPU)",
+  "os": "windows",
+  "hardware": {
+    "gpu": "NVIDIA RTX GPU",
+    "vram_gb": 12,
+    "cpu": "",
+    "ram_gb": 32,
+    "storage": ""
+  },
+  "paths": {
+    "projects_root": "",
+    "template_dir": "",
+    "samba_unc": "",
+    "samba_drive": "",
+    "blender_mcp_exe": "",
+    "reaper_mcp_exe": "",
+    "davinci_mcp_exe": ""
+  },
+  "ports": {
+    "daemon_port": 8766,
+    "opencode_web_port": 4096,
+    "reverse_tunnel_offset": 100
+  },
+  "environments_local": {
+    "blender": {
+      "enabled": true,
+      "exe": ""
+    },
+    "reaper": {
+      "enabled": true,
+      "exe": ""
+    },
+    "davinci_resolve": {
+      "enabled": true,
+      "exe": ""
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "schema_version": 2,
+  "cluster_name": "Single Workstation + Local Ollama",
+  "hosts": {
+    "local": {
+      "id": "local",
+      "label": "Local Workstation",
+      "role": "lead",
+      "ssh_alias": "",
+      "ssh_user": "",
+      "ip": "127.0.0.1",
+      "memory_gb": 24,
+      "shutdown_order": 0
+    }
+  },
+  "urls": {
+    "open_webui": "http://127.0.0.1:3000/"
+  },
+  "interfaces": [
+    {
+      "id": "opencode_web",
+      "label": "OpenCode Web UI (Browser - Recommended)",
+      "help": "Launches OpenCode Web UI in your selected Project Folder with local MCP tools."
+    },
+    {
+      "id": "opencode_tui",
+      "label": "OpenCode Terminal (Shell)",
+      "help": "Opens OpenCode TUI in a local terminal inside your Project Folder."
+    },
+    {
+      "id": "app_only",
+      "label": "App + Model Only",
+      "exclusive": true,
+      "help": "Starts the selected creative app and ensures the local Ollama model is ready."
+    }
+  ],
+  "environments": [
+    {
+      "id": "blender",
+      "label": "Blender",
+      "category": "3d",
+      "app_kind": "blender",
+      "process_name": "blender.exe",
+      "opencode_profile": "opencode.blender.json",
+      "bridge_mode": "mcpo",
+      "local_port": 8005,
+      "remote_port": 8005,
+      "mcpo_cmd": "uvx mcpo --host 127.0.0.1 --port 8005 -- {blender_mcp_exe}",
+      "hint": "Enable the BlenderMCP add-on on :9876 inside Blender."
+    },
+    {
+      "id": "reaper",
+      "label": "REAPER",
+      "category": "audio",
+      "app_kind": "reaper",
+      "process_name": "reaper.exe",
+      "opencode_profile": "opencode.reaper.json",
+      "bridge_mode": "mcpo",
+      "local_port": 8006,
+      "remote_port": 8006,
+      "mcpo_cmd": "uvx mcpo --host 127.0.0.1 --port 8006 -- reaper-mcp-server",
+      "hint": "Ensure python-reapy distant API is enabled in REAPER."
+    }
+  ],
+  "models": [
+    {
+      "id": "ollama_qwen",
+      "label": "Ollama Local (qwen2.5-coder:14b)",
+      "backend": "ollama",
+      "host_id": "local",
+      "exclusive_groups": ["local_gpu"],
+      "opencode_model": "ollama/qwen2.5-coder:14b",
+      "openwebui_preset_suffix": "qwen2.5-coder:14b",
+      "tunnel_local_port": 0,
+      "tunnel_remote_port": 0,
+      "health_url": "http://127.0.0.1:11434/api/tags",
+      "adapter_config": {
+        "base_url": "http://127.0.0.1:11434",
+        "ollama_model": "qwen2.5-coder:14b"
+      },
+      "notes": "Local Ollama inference with zero remote SSH dependencies."
+    },
+    {
+      "id": "keep_current",
+      "label": "Keep Current Model State",
+      "backend": "noop",
+      "host_id": "local",
+      "exclusive_groups": [],
+      "opencode_model": "",
+      "openwebui_preset_suffix": "",
+      "tunnel_local_port": 0,
+      "tunnel_remote_port": 0,
+      "health_url": "",
+      "adapter_config": {},
+      "notes": "Launches only the selected creative app and UI."
+    }
+  ],
+  "baseline": {}
+}

@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio Control Center v2</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230ea5e9'/%3E%3Ctext x='16' y='21' font-family='Segoe UI,sans-serif' font-size='14' font-weight='800' text-anchor='middle' fill='%23061018'%3ESC%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">SC</div>
+        <div>
+          <div class="brand-title-row">
+            <h1 id="clusterTitle">Studio Control Center</h1>
+            <span class="version-pill" id="versionPill">v2</span>
+            <span class="sse-pill" id="ssePill" title="Live event stream">● Connecting</span>
+          </div>
+          <div class="brand-sub" id="nodeSubtitle">Loading local node profile...</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn btn-teal" id="btnOnboardingTop" title="Guided Add Wizard, Hugging Face Repo VRAM Fit Inspector, Starter Catalog &amp; Tier 2 AI Integration">+ Add / HF Inspector</button>
+        <button class="btn btn-subtle" id="btnAssistantTop" title="Configure Control Center Assistant provider (Active Studio Model / Antigravity / Cloud API)">Assistant</button>
+        <button class="btn btn-subtle" id="btnPreflightTop" title="Run deterministic readiness checks for the active Environment × Model × Interface combo">Preflight</button>
+        <button class="btn btn-subtle" id="btnRefresh" title="Refresh live cluster &amp; local status">Refresh</button>
+        <div class="dropdown-wrap" id="toolsMenuWrap">
+          <button class="btn btn-subtle" id="btnToolsMenu" aria-haspopup="menu" aria-expanded="false">Tools ▾</button>
+          <div class="dropdown-menu hidden" id="toolsMenu" role="menu">
+            <button class="dropdown-item" id="btnRemount" role="menuitem">Remount Network Share</button>
+            <button class="dropdown-item" id="btnBundle" role="menuitem">Export / Import Bundle (.zip)</button>
+            <button class="dropdown-item" id="btnEditConfig" role="menuitem">Edit Split Config (JSON)</button>
+            <button class="dropdown-item" id="btnReloadConfig" role="menuitem">Reload Config from Disk</button>
+            <button class="dropdown-item" id="btnRestartDaemon" role="menuitem">Restart Control Center Daemon</button>
+          </div>
+        </div>
+        <button class="btn btn-subtle" id="btnHelpTop" title="Plain-English guide to every feature in Studio Control Center v2">? Help</button>
+      </div>
+    </header>
+
+    <!-- Top-Level Node Switcher (Phase 5: Multi-PC Master / Worker Virtual UI) -->
+    <nav class="node-switcher card" aria-label="Studio Node Switcher">
+      <div class="node-pills" id="nodeSwitcherPills"></div>
+      <div class="node-switcher-right">
+        <button class="port-arb-pill" id="btnPortArbBadge" title="Open WebUI reverse-tunnel port arbitration across Primary &amp; workers">
+          Ports: checking…
+        </button>
+        <button class="btn btn-tiny" id="btnManageWorkers">Manage Workers</button>
+      </div>
+    </nav>
+
+    <!-- Contextual Remote Worker / Compute Cluster Banner (Virtual UI) -->
+    <section class="card worker-banner hidden" id="workerContextBanner"></section>
+
+    <!-- Live Status Strip -->
+    <section class="status-strip card" aria-label="Cluster and Local Status">
+      <div class="status-item" data-key="lead">
+        <span class="dot dot-muted"></span>
+        <span class="status-text">Lead: checking...</span>
+      </div>
+      <div class="status-item" data-key="worker">
+        <span class="dot dot-muted"></span>
+        <span class="status-text">Worker: checking...</span>
+      </div>
+      <div class="status-item" data-key="cluster">
+        <span class="dot dot-muted"></span>
+        <span class="status-text">Cluster: checking...</span>
+      </div>
+      <div class="status-item" data-key="bridges">
+        <span class="dot dot-muted"></span>
+        <span class="status-text">Local: checking...</span>
+      </div>
+      <div class="status-item" data-key="zdrive">
+        <span class="dot dot-muted"></span>
+        <span class="status-text">Storage: checking...</span>
+      </div>
+    </section>
+
+    <!-- Dedicated Compute Cluster & Fleet Matrix View (shown only on Cluster tab) -->
+    <section class="card panel cluster-matrix-panel hidden" id="clusterOverviewPanel"></section>
+
+    <!-- Workstation Launch Controls (hidden on Cluster overview tab) -->
+    <div id="workstationControls" class="workstation-controls">
+    <!-- Main Two-Column Grid -->
+    <main class="main-grid">
+      <section class="card panel">
+        <div class="panel-header">
+          <h2>1. ENVIRONMENT / APP</h2>
+          <div class="panel-header-right">
+            <span class="panel-meta" id="envCountBadge"></span>
+            <button class="btn btn-tiny hidden" id="btnClearEnvs" title="Clear ticked environments">Clear</button>
+            <button class="btn btn-tiny" id="btnQuickAddEnv" title="Open Guided Add Environment Wizard">+ Add</button>
+          </div>
+        </div>
+        <div id="envList" class="radio-list"></div>
+        <div id="envGuardrailBanner" class="hidden"></div>
+        <div id="envHint" class="hint-box"></div>
+      </section>
+
+      <section class="card panel">
+        <div class="panel-header">
+          <h2>2. AI MODEL / BACKEND</h2>
+          <div class="panel-header-right">
+            <span class="panel-meta" id="modelDetectedBadge"></span>
+            <button class="btn btn-tiny hidden" id="btnClearModels" title="Clear ticked models">Clear</button>
+            <button class="btn btn-tiny" id="btnQuickInspectHf" title="Inspect a Hugging Face repo for VRAM fit">HF Inspect</button>
+            <button class="btn btn-tiny" id="btnQuickAddModel" title="Open Guided Add Model Wizard">+ Add</button>
+          </div>
+        </div>
+        <div id="modelList" class="radio-list"></div>
+        <div id="modelGuardrailBanner" class="hidden"></div>
+        <div id="modelNotes" class="hint-box"></div>
+      </section>
+    </main>
+
+    <!-- Section 3: AI Interface & Project Folder -->
+    <section class="card panel">
+      <div class="panel-header">
+        <h2>3. AI INTERFACE &amp; PROJECT FOLDER</h2>
+        <div class="panel-header-right">
+          <span class="panel-meta" id="ifaceCountBadge"></span>
+          <button class="btn btn-tiny hidden" id="btnClearIfaces" title="Clear ticked interfaces">Clear</button>
+          <span class="panel-meta" id="assistantHeaderBadge"></span>
+          <button class="btn btn-tiny" id="btnQuickAddIface" title="Add custom AI interface">+ Add Interface</button>
+        </div>
+      </div>
+      <div id="ifaceList" class="iface-row"></div>
+      <div id="ifaceGuardrailBanner" class="hidden"></div>
+      <div id="ifaceHelp" class="hint-box"></div>
+
+      <div class="project-row">
+        <label for="projectInput" class="field-label">Project Folder</label>
+        <div class="project-controls">
+          <input
+            id="projectInput"
+            type="text"
+            class="text-input"
+            list="projectDatalist"
+            placeholder="/path/to/AI-Projects/MyProject"
+          />
+          <datalist id="projectDatalist"></datalist>
+          <select id="projectSelect" class="select-input" aria-label="Quick select project">
+            <option value="">Recent / Discovered Projects…</option>
+          </select>
+          <button class="btn btn-subtle" id="btnBrowse">Browse…</button>
+          <button class="btn btn-accent" id="btnNewProject">+ New Project</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Action Bar -->
+    <section class="action-bar">
+      <div class="action-group">
+        <button class="btn btn-launch" id="btnLaunch">Launch Studio Session</button>
+        <button class="combo-pill combo-unverified" id="btnComboBadge" title="Tick at least one option in Sections 1, 2, and 3 to run Preflight">
+          ○ Tick Sections 1, 2 &amp; 3
+        </button>
+        <button class="btn btn-accent" id="btnOpenWebUI">Open WebUI</button>
+        <button class="btn btn-teal hidden" id="btnOpenImagination" title="Open Imagination Studio UI on http://127.0.0.1:7870">Open Imagination (:7870)</button>
+        <button class="btn btn-subtle" id="btnStopTunnels">Stop Local Tunnels</button>
+      </div>
+      <div class="action-group">
+        <button class="btn btn-danger-soft" id="btnRestoreBaseline">Restore Cluster Baseline</button>
+        <button class="btn btn-danger" id="btnShutdown">Shutdown Cluster</button>
+      </div>
+    </section>
+
+    <!-- Section 4: Contextual Prompt Composer & Dispatcher (Phase 2) -->
+    <section class="card panel composer-panel" id="composerPanel">
+      <div class="panel-header composer-header">
+        <div class="composer-title-group">
+          <h2>4. CONTEXTUAL PROMPT COMPOSER &amp; DISPATCHER</h2>
+          <span class="save-pill" id="promptSaveStatus">Ready</span>
+          <span class="scene-pill hidden" id="sceneStatePill">SCENE_STATE.md</span>
+        </div>
+        <div class="composer-controls">
+          <select id="templateSelect" class="select-input select-compact" aria-label="Per-app starter template">
+            <option value="">Starter Templates…</option>
+          </select>
+          <button class="btn btn-tiny" id="btnInsertTemplate">Insert</button>
+          <button class="btn btn-tiny" id="btnClearPrompt" title="Clear prompt text (past dispatched prompts stay in History)">Clear</button>
+          <button class="btn btn-tiny" id="btnPromptHistory">History (0)</button>
+        </div>
+      </div>
+
+      <div class="context-bar">
+        <label class="checkbox-row">
+          <input type="checkbox" id="chkIncludeContext" checked />
+          Inject Studio Context Header (Environment · Model · MCP · <code>SCENE_STATE.md</code>)
+        </label>
+        <div class="context-actions">
+          <button class="btn btn-tiny" id="btnToggleContextPreview">Preview / Edit Header</button>
+          <button class="btn btn-tiny" id="btnRefreshContext">Refresh Context</button>
+          <button class="btn btn-tiny hidden" id="btnResetContext">Reset Auto</button>
+        </div>
+      </div>
+
+      <div id="contextPreviewWrap" class="context-preview-wrap hidden">
+        <textarea
+          id="contextHeaderEditor"
+          class="code-editor context-editor"
+          spellcheck="false"
+          aria-label="Editable Studio Context Header"
+        ></textarea>
+      </div>
+
+      <textarea
+        id="promptBody"
+        class="prompt-textarea"
+        placeholder="Draft your studio prompt here… Auto-saved on every edit to .studio_prompts.json so refreshes never lose work."
+      ></textarea>
+
+      <div class="composer-footer">
+        <div class="dispatch-group">
+          <button class="btn btn-teal" id="btnDispatchAntigravity" title="Write PROMPT.md in project folder and copy full contextual prompt to clipboard">
+            Save PROMPT.md + Copy (Antigravity)
+          </button>
+          <button class="btn btn-accent" id="btnDispatchOpencodeRun" title="Send prompt directly via opencode run -m &lt;model&gt; in PowerShell">
+            Send → OpenCode Run
+          </button>
+          <button class="btn btn-accent" id="btnDispatchOpencodeWeb" title="Create a new OpenCode Web (:4096) session, send the prompt automatically, and open it">
+            Send → OpenCode Web (:4096)
+          </button>
+          <button class="btn btn-accent" id="btnDispatchOpenWebUI" title="Open Open WebUI pre-filled with ?q= (automatically submits the prompt)">
+            Send → Open WebUI
+          </button>
+          <button class="btn btn-subtle" id="btnDispatchAgyCli" title="Optional Antigravity CLI (agy) programmatic runner — falls back to PROMPT.md + clipboard if not installed">
+            Antigravity CLI (agy)
+          </button>
+        </div>
+        <span class="prompt-metrics" id="promptMetrics">0 chars · ~0 tok</span>
+      </div>
+
+      <div id="dispatchFeedback" class="success-banner hidden"></div>
+    </section>
+    </div>
+
+    <!-- Live Activity Log -->
+    <section class="card log-panel">
+      <div class="panel-header">
+        <h2>ACTIVITY LOG</h2>
+        <button class="btn btn-tiny" id="btnClearLog">Clear View</button>
+      </div>
+      <div id="logConsole" class="log-console" role="log" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <!-- Modal: In-App Project Folder Browser -->
+  <div class="modal-backdrop hidden" id="modalFolderBrowser">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <div>
+          <h3>Browse Project Folder</h3>
+          <div class="muted-note" id="fbCurrentPath">Loading folders…</div>
+        </div>
+        <button class="modal-close" data-close="modalFolderBrowser">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="fb-nav-row">
+          <button class="btn btn-tiny" id="btnFbUp">↑ Up</button>
+          <button class="btn btn-tiny" id="btnFbRoot">Projects Root</button>
+          <div class="fb-drives" id="fbDrives"></div>
+          <button class="btn btn-tiny tab-right" id="btnFbNative" title="Open native OS Explorer folder picker">OS Dialog…</button>
+        </div>
+        <div id="fbError" class="error-banner hidden"></div>
+        <div id="fbList" class="fb-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-subtle" data-close="modalFolderBrowser">Cancel</button>
+        <button class="btn btn-launch" id="btnFbSelect">Select This Folder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: New Project -->
+  <div class="modal-backdrop hidden" id="modalNewProject">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Create New Studio Project</h3>
+        <button class="modal-close" data-close="modalNewProject">×</button>
+      </div>
+      <div class="modal-body">
+        <label class="modal-label">
+          Project Name
+          <input type="text" id="newProjName" class="text-input" placeholder="e.g. SciFi-Corridor" />
+        </label>
+        <label class="modal-label">
+          Primary App MCP Profile
+          <select id="newProjApp" class="select-input">
+            <option value="blender">blender (BlenderMCP)</option>
+            <option value="unreal">unreal (Unreal 5.8 MCP)</option>
+            <option value="reaper">reaper (REAPER MCP)</option>
+            <option value="davinci">davinci (DaVinci Resolve MCP)</option>
+            <option value="imagination">imagination (Imagination Studio MCP)</option>
+          </select>
+        </label>
+        <p class="muted-note" id="newProjPreview">
+          Scaffolds <code>AGENTS.md</code>, <code>SCENE_STATE.md</code>, <code>opencode.json</code>, <code>scripts/</code>, <code>checkpoints/</code>, <code>exports/</code>.
+        </p>
+        <div id="newProjError" class="error-banner hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-subtle" data-close="modalNewProject">Cancel</button>
+        <button class="btn btn-launch" id="btnCreateProjSubmit">Create Project</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Config Editor -->
+  <div class="modal-backdrop hidden" id="modalConfig">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3>Split Configuration Editor</h3>
+        <button class="modal-close" data-close="modalConfig">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="cluster">cluster_config.json (Portable)</button>
+          <button class="tab-btn" data-tab="node">node_config.json (Local PC)</button>
+          <button class="btn btn-tiny tab-right" id="btnRunDiscovery">Auto-Discover Local Paths</button>
+        </div>
+        <div class="muted-note" id="configFilePath"></div>
+        <textarea id="configEditor" class="code-editor" spellcheck="false"></textarea>
+        <div id="configError" class="error-banner hidden"></div>
+        <div id="configSuccess" class="success-banner hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-subtle" data-close="modalConfig">Close</button>
+        <button class="btn btn-accent" id="btnSaveConfig">Validate &amp; Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Portable Bundle Export / Import -->
+  <div class="modal-backdrop hidden" id="modalBundle">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3>Portable Studio Bundle (.zip)</h3>
+        <button class="modal-close" data-close="modalBundle">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="bundle-grid">
+          <div class="bundle-card">
+            <h4>Export Secret-Free Bundle</h4>
+            <p class="muted-note">
+              Packages <code>cluster_config.json</code> and your harness templates into a portable <code>.zip</code>.
+              API keys, tokens, passwords, <code>.env</code>, and SSH private keys are strictly excluded/scrubbed.
+            </p>
+            <button class="btn btn-accent" id="btnExportBundle">Download Bundle (.zip)</button>
+          </div>
+          <div class="bundle-card">
+            <h4>Import Bundle on This PC</h4>
+            <p class="muted-note">
+              Restores <code>cluster_config.json</code> + templates and automatically scans this machine for installed creative apps, MCP tools, and SSH aliases to build <code>node_config.json</code>.
+            </p>
+            <input type="file" id="importFileInput" accept=".zip" class="file-input" />
+            <label class="checkbox-row">
+              <input type="checkbox" id="importApplyNode" checked />
+              Auto-discover &amp; update local <code>node_config.json</code>
+            </label>
+            <button class="btn btn-launch" id="btnImportBundle">Import Bundle</button>
+          </div>
+        </div>
+        <div id="bundleError" class="error-banner hidden"></div>
+        <pre id="bundleReport" class="report-box hidden"></pre>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-subtle" data-close="modalBundle">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Preflight Doctor & AI-Assisted Setup (Phase 3) -->
+  <div class="modal-backdrop hidden" id="modalPreflight">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <div>
+          <h3>Preflight Doctor &amp; First-Run Setup</h3>
+          <div class="muted-note" id="preflightComboTitle">Checking combo…</div>
+        </div>
+        <button class="modal-close" data-close="modalPreflight">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="tab-bar">
+          <button class="tab-btn active" data-pftab="checks">Current Combo Checks</button>
+          <button class="tab-btn" data-pftab="matrix">Verified Combos Matrix</button>
+          <button class="btn btn-tiny tab-right" id="btnRerunPreflight">Re-run Checks</button>
+        </div>
+
+        <div id="pfTabChecks" class="pf-section">
+          <div id="pfSummaryBanner" class="warn-banner">Running deterministic preflight checks…</div>
+          <div id="pfFeedback" class="success-banner hidden"></div>
+          <div id="pfChecksList" class="pf-list"></div>
+
+          <div id="pfAiBox" class="pf-ai-box hidden">
+            <div class="pf-ai-header">
+              <strong>AI-Assisted Setup / Remediation</strong>
+              <span class="badge">Gated Safety Guardrail</span>
+            </div>
+            <p class="muted-note">
+              Control Center generated a tightly scoped diagnostic prompt for the failing/warning checks above.
+              Mandatory guardrail: any AI assistant must request <strong>human confirmation</strong> and create a
+              <code>.bak-YYYY-MM-DD</code> backup before mutating <code>ufw</code>, <code>webui.db</code>, or <code>llama-swap/config.yaml</code>.
+            </p>
+            <div class="pf-ai-actions">
+              <button class="btn btn-teal" id="btnPfLoadComposer">Setup / Fix with AI Assistant (Load in Composer)</button>
+              <button class="btn btn-accent" id="btnPfCopyAntigravity">Save PROMPT.md + Copy for Antigravity</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="pfTabMatrix" class="pf-section hidden">
+          <p class="muted-note">Cached readiness status stored in <code>config/verified_combos.json</code>.</p>
+          <div id="pfMatrixList" class="pf-list"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-subtle" id="btnMarkVerified">Mark Combo Verified</button>
+        <button class="btn btn-subtle" data-close="modalPreflight">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Prompt History -->
+  <div class="modal-backdrop hidden" id="modalPromptHistory">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3>Project Prompt History</h3>
+        <button class="modal-close" data-close="modalPromptHistory">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="muted-note" id="historyStorePath"></div>
+        <div id="historyList" class="history-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-subtle" data-close="modalPromptHistory">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Hybrid Onboarding & Hugging Face Inspector (Phase 4) -->
+  <div class="modal-backdrop hidden" id="modalOnboarding">
+    <div class="modal modal-xl">
+      <div class="modal-header">
+        <div>
+          <h3>Hybrid Onboarding &amp; Hugging Face Inspector</h3>
+          <div class="muted-note">Tier 1 Guided Add Wizard · HF VRAM Fit Checker · Tier 2 AI Integration Handoff · Starter Catalog</div>
+        </div>
+        <button class="modal-close" data-close="modalOnboarding">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="tab-bar">
+          <button class="tab-btn active" data-obtab="wizard">1. Guided Add Wizard</button>
+          <button class="tab-btn" data-obtab="hf">2. HF Repo Inspector</button>
+          <button class="tab-btn" data-obtab="handoff">3. AI Integration Handoff</button>
+          <button class="tab-btn" data-obtab="catalog">4. Starter Pull Catalog</button>
+        </div>
+
+        <!-- Tab 1: Guided Add Wizard -->
+        <div id="obTabWizard" class="ob-section">
+          <div class="subtab-bar">
+            <button class="tab-btn active" data-wizkind="model">+ Add Model</button>
+            <button class="tab-btn" data-wizkind="environment">+ Add Environment / App</button>
+            <button class="tab-btn" data-wizkind="interface">+ Add Interface</button>
+            <span class="muted-note tab-right" id="wizUsedPortsHint"></span>
+          </div>
+
+          <!-- Model Form -->
+          <div id="wizFormModel" class="wiz-form">
+            <div class="form-grid">
+              <label class="modal-label">
+                Model ID (slug)
+                <input type="text" id="wizModId" class="text-input" placeholder="e.g. qwen3_30b_a3b_lead" />
+              </label>
+              <label class="modal-label">
+                Display Label
+                <input type="text" id="wizModLabel" class="text-input" placeholder="e.g. Qwen3-30B-A3B FP8 (Lead Host · MoE)" />
+              </label>
+              <label class="modal-label">
+                Backend Adapter
+                <select id="wizModBackend" class="select-input"></select>
+              </label>
+              <label class="modal-label">
+                Compute Host ID
+                <input type="text" id="wizModHost" class="text-input" list="wizHostDatalist" placeholder="lead / worker / local" />
+                <datalist id="wizHostDatalist"></datalist>
+              </label>
+              <label class="modal-label">
+                Exclusive GPU Groups (comma-separated)
+                <input type="text" id="wizModGroups" class="text-input" placeholder="lead_gpu (or lead_gpu, worker_gpu)" />
+              </label>
+              <label class="modal-label">
+                Health URL
+                <input type="text" id="wizModHealth" class="text-input" placeholder="http://127.0.0.1:8011/health" />
+              </label>
+              <label class="modal-label">
+                Tunnel Local Port (0 if unused)
+                <input type="number" id="wizModTunnelLocal" class="text-input" value="0" min="0" max="65535" />
+              </label>
+              <label class="modal-label">
+                Tunnel Remote Port (0 if unused)
+                <input type="number" id="wizModTunnelRemote" class="text-input" value="0" min="0" max="65535" />
+              </label>
+              <label class="modal-label">
+                OpenCode Model Key
+                <input type="text" id="wizModOcModel" class="text-input" placeholder="studio-lead/qwen3-30b-a3b" />
+              </label>
+              <label class="modal-label">
+                Open WebUI Preset Suffix
+                <input type="text" id="wizModOwuiSuffix" class="text-input" placeholder="qwen3-30b-a3b" />
+              </label>
+            </div>
+            <div id="wizBackendDesc" class="muted-note"></div>
+            <div class="form-grid" id="wizModAdapterFields">
+              <label class="modal-label" data-afield="llama_swap_model">
+                llama-swap Model Name
+                <input type="text" id="wizAfLlamaSwap" class="text-input" placeholder="qwen3-30b-a3b" />
+              </label>
+              <label class="modal-label" data-afield="container_name">
+                Docker Container Name
+                <input type="text" id="wizAfContainer" class="text-input" placeholder="vllm-qwen3" />
+              </label>
+              <label class="modal-label" data-afield="start_cmd">
+                Start Command
+                <input type="text" id="wizAfStartCmd" class="text-input" placeholder="docker start vllm-qwen3" />
+              </label>
+              <label class="modal-label" data-afield="stop_cmd">
+                Stop Command
+                <input type="text" id="wizAfStopCmd" class="text-input" placeholder="docker stop vllm-qwen3" />
+              </label>
+              <label class="modal-label" data-afield="base_url">
+                Base URL (Ollama / OpenAI-Compatible)
+                <input type="text" id="wizAfBaseUrl" class="text-input" placeholder="http://127.0.0.1:11434" />
+              </label>
+              <label class="modal-label" data-afield="ollama_model">
+                Ollama Model Tag
+                <input type="text" id="wizAfOllamaModel" class="text-input" placeholder="qwen2.5-coder:14b" />
+              </label>
+              <label class="modal-label" data-afield="model_name">
+                Remote Model Name
+                <input type="text" id="wizAfModelName" class="text-input" placeholder="gpt-4o / custom-model" />
+              </label>
+              <label class="modal-label" data-afield="member_model_ids">
+                Composite Member Model IDs (comma-separated)
+                <input type="text" id="wizAfMembers" class="text-input" placeholder="lead_model, worker_model" />
+              </label>
+              <label class="modal-label" data-afield="poll_timeout_secs">
+                Readiness Poll Timeout (secs)
+                <input type="number" id="wizAfPollTimeout" class="text-input" placeholder="360" min="10" />
+              </label>
+            </div>
+            <label class="modal-label">
+              Notes
+              <input type="text" id="wizModNotes" class="text-input" placeholder="Short operational notes, context length, HF repo…" />
+            </label>
+            <input type="hidden" id="wizModHfRepo" value="" />
+          </div>
+
+          <!-- Environment Form -->
+          <div id="wizFormEnv" class="wiz-form hidden">
+            <div class="form-grid">
+              <label class="modal-label">
+                Environment ID (slug)
+                <input type="text" id="wizEnvId" class="text-input" placeholder="e.g. godot_44" />
+              </label>
+              <label class="modal-label">
+                Display Label
+                <input type="text" id="wizEnvLabel" class="text-input" placeholder="e.g. Godot 4.4" />
+              </label>
+              <label class="modal-label">
+                Category
+                <select id="wizEnvCategory" class="select-input">
+                  <option value="3d">3d</option>
+                  <option value="audio">audio</option>
+                  <option value="video">video</option>
+                  <option value="web">web</option>
+                  <option value="code">code</option>
+                  <option value="custom">custom</option>
+                </select>
+              </label>
+              <label class="modal-label">
+                App Kind (MCP profile key)
+                <input type="text" id="wizEnvAppKind" class="text-input" placeholder="e.g. godot / houdini / comfyui" />
+              </label>
+              <label class="modal-label">
+                Bridge Mode
+                <select id="wizEnvBridgeMode" class="select-input">
+                  <option value="mcpo">mcpo (Local MCPO + SSH reverse tunnel)</option>
+                  <option value="streamable_http">streamable_http (Built-in HTTP MCP + reverse tunnel)</option>
+                  <option value="stdio_only">stdio_only (OpenCode / Antigravity stdio only)</option>
+                  <option value="browser">browser (Web URL only)</option>
+                  <option value="imagination">imagination (Remote worker app + forward tunnel)</option>
+                </select>
+              </label>
+              <label class="modal-label">
+                Process Name (skip relaunch if running)
+                <input type="text" id="wizEnvProcName" class="text-input" placeholder="e.g. Godot_v4.4.exe" />
+              </label>
+              <label class="modal-label">
+                Local Port (0 if unused)
+                <input type="number" id="wizEnvLocalPort" class="text-input" value="0" min="0" max="65535" />
+              </label>
+              <label class="modal-label">
+                Remote Port (0 if unused)
+                <input type="number" id="wizEnvRemotePort" class="text-input" value="0" min="0" max="65535" />
+              </label>
+              <label class="modal-label">
+                OpenCode Profile Filename
+                <input type="text" id="wizEnvOcProfile" class="text-input" placeholder="e.g. opencode.godot.json" />
+              </label>
+              <label class="modal-label">
+                Local Executable Path (saved to node_config.json)
+                <input type="text" id="wizEnvExe" class="text-input" placeholder="D:\Tools\Godot\Godot_v4.4.exe" />
+              </label>
+            </div>
+            <label class="modal-label">
+              MCPO Bridge Command (optional)
+              <input type="text" id="wizEnvMcpoCmd" class="text-input" placeholder="uvx mcpo --host 127.0.0.1 --port 8009 -- godot-mcp" />
+            </label>
+            <label class="modal-label">
+              Web URL (for browser bridge_mode, optional)
+              <input type="text" id="wizEnvUrl" class="text-input" placeholder="http://127.0.0.1:8188/" />
+            </label>
+            <label class="modal-label">
+              Operational Hint
+              <input type="text" id="wizEnvHint" class="text-input" placeholder="Tip shown when launching this environment…" />
+            </label>
+          </div>
+
+          <!-- Interface Form -->
+          <div id="wizFormIface" class="wiz-form hidden">
+            <div class="form-grid">
+              <label class="modal-label">
+                Interface ID (slug)
+                <input type="text" id="wizIfaceId" class="text-input" placeholder="e.g. cline_vscode" />
+              </label>
+              <label class="modal-label">
+                Display Label
+                <input type="text" id="wizIfaceLabel" class="text-input" placeholder="e.g. Cline (VS Code)" />
+              </label>
+            </div>
+            <label class="modal-label">
+              Help Description
+              <input type="text" id="wizIfaceHelp" class="text-input" placeholder="Explains how this AI interface connects to the selected app &amp; model…" />
+            </label>
+          </div>
+
+          <div class="wiz-action-row">
+            <label class="checkbox-row">
+              <input type="checkbox" id="wizAllowUpdate" />
+              Overwrite existing entry if ID already exists
+            </label>
+            <div class="action-group">
+              <button class="btn btn-subtle" id="btnWizValidate">Validate &amp; Check Ports</button>
+              <button class="btn btn-launch" id="btnWizApply">Save to Studio Config</button>
+            </div>
+          </div>
+
+          <div id="wizError" class="error-banner hidden"></div>
+          <div id="wizWarn" class="warn-banner hidden"></div>
+          <div id="wizSuccess" class="success-banner hidden"></div>
+          <pre id="wizPreview" class="report-box hidden"></pre>
+        </div>
+
+        <!-- Tab 2: Hugging Face Repo Inspector -->
+        <div id="obTabHf" class="ob-section hidden">
+          <div class="hf-search-row">
+            <input
+              type="text"
+              id="hfRepoInput"
+              class="text-input"
+              placeholder="Paste Hugging Face repo ID or URL (e.g. Qwen/Qwen3-30B-A3B-FP8 or https://huggingface.co/...)"
+            />
+            <button class="btn btn-accent" id="btnInspectHf">Inspect HF Repo</button>
+          </div>
+          <div class="hf-examples">
+            <span class="muted-note">Quick examples:</span>
+            <button class="btn btn-tiny" data-hfexample="Qwen/Qwen3-30B-A3B-FP8">Qwen3-30B-A3B-FP8</button>
+            <button class="btn btn-tiny" data-hfexample="Qwen/Qwen2.5-Coder-14B-Instruct-AWQ">Qwen2.5-Coder-14B-AWQ</button>
+            <button class="btn btn-tiny" data-hfexample="Qwen/Qwen2.5-VL-72B-Instruct-AWQ">Qwen2.5-VL-72B-AWQ</button>
+          </div>
+          <div id="hfError" class="error-banner hidden"></div>
+          <div id="hfLoading" class="warn-banner hidden">Querying Hugging Face Hub API &amp; config.json…</div>
+
+          <div id="hfResultWrap" class="hf-result hidden">
+            <div class="hf-summary-card" id="hfSummaryCard"></div>
+            <div class="panel-header">
+              <h2>HARDWARE FIT MATRIX (STUDIO NODES)</h2>
+              <span class="muted-note" id="hfFootprintSource"></span>
+            </div>
+            <div id="hfFitMatrix" class="fit-grid"></div>
+            <div id="hfGgufWrap" class="hidden">
+              <div class="muted-note">Detected GGUF Variants (first 10):</div>
+              <div id="hfGgufList" class="hf-gguf-list"></div>
+            </div>
+            <div class="pf-ai-actions">
+              <button class="btn btn-launch" id="btnHfToWizard">Send to Add Model Wizard →</button>
+              <button class="btn btn-teal" id="btnHfToHandoff">Hand Off to AI Integration Assistant →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Tier 2 AI Integration Handoff -->
+        <div id="obTabHandoff" class="ob-section hidden">
+          <p class="muted-note">
+            For complex setups (SM121 vLLM flags, custom patches, novel GitHub MCP servers): inspect a GitHub or Hugging Face repo, generate a safety-guarded integration prompt for your configured Assistant, and paste back the proposed JSON patch to validate &amp; apply cleanly.
+          </p>
+          <div class="hf-search-row">
+            <input type="text" id="ghRepoInput" class="text-input" placeholder="Optional GitHub MCP / tool repo (e.g. https://github.com/owner/mcp-server)" />
+            <button class="btn btn-subtle" id="btnInspectGh">Inspect GitHub Repo</button>
+          </div>
+          <div id="handoffAttachedBar" class="handoff-attached hidden"></div>
+          <div class="form-grid">
+            <label class="modal-label">
+              Integration Target
+              <select id="handoffGoalKind" class="select-input">
+                <option value="model">New AI Model / vLLM / llama-swap Backend</option>
+                <option value="environment">New Creative App / MCP Server</option>
+                <option value="interface">New AI Interface / Harness</option>
+              </select>
+            </label>
+            <label class="modal-label">
+              Custom Requirements / Notes
+              <input type="text" id="handoffNotes" class="text-input" placeholder="e.g. Deploy on lead host with FP8 KV cache &amp; vision enabled" />
+            </label>
+          </div>
+          <div class="pf-ai-actions">
+            <button class="btn btn-teal" id="btnGenerateHandoff">Generate Tier 2 Integration Prompt</button>
+            <button class="btn btn-accent hidden" id="btnHandoffToComposer">Load in Prompt Composer</button>
+            <button class="btn btn-subtle hidden" id="btnHandoffAntigravity">Save PROMPT.md + Copy (Antigravity)</button>
+          </div>
+          <div id="handoffError" class="error-banner hidden"></div>
+          <textarea id="handoffPromptPreview" class="code-editor handoff-editor hidden" spellcheck="false"></textarea>
+
+          <div class="patch-divider">
+            <strong>Apply Reviewable AI Config Patch</strong>
+            <span class="muted-note">Paste a JSON object or ```json block returned by your Assistant</span>
+          </div>
+          <textarea
+            id="aiPatchInput"
+            class="code-editor patch-editor"
+            spellcheck="false"
+            placeholder='Paste JSON patch here, e.g. {"models": [{...}], "environments": [], "interfaces": []}'
+          ></textarea>
+          <div class="wiz-action-row">
+            <label class="checkbox-row">
+              <input type="checkbox" id="patchAllowUpdate" />
+              Allow updating existing IDs
+            </label>
+            <div class="action-group">
+              <button class="btn btn-subtle" id="btnValidatePatch">Validate Patch &amp; Ports</button>
+              <button class="btn btn-launch" id="btnApplyPatch">Apply Patch to Config</button>
+            </div>
+          </div>
+          <div id="patchError" class="error-banner hidden"></div>
+          <div id="patchSuccess" class="success-banner hidden"></div>
+          <pre id="patchPreview" class="report-box hidden"></pre>
+        </div>
+
+        <!-- Tab 4: Starter Pull Catalog -->
+        <div id="obTabCatalog" class="ob-section hidden">
+          <p class="muted-note">
+            Curated zero-weight starter pointers across hardware tiers (no multi-GB weights are bundled with Control Center). Inspect live HF metadata or pre-fill the Add Model Wizard in one click.
+          </p>
+          <div id="starterCatalogList" class="catalog-grid"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-subtle" data-close="modalOnboarding">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Pluggable Control Center Assistant Settings (Phase 4) -->
+  <div class="modal-backdrop hidden" id="modalAssistant">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <div>
+          <h3>Control Center Assistant Settings</h3>
+          <div class="muted-note">Pluggable AI provider for Preflight Remediation &amp; Tier 2 Onboarding (no bundled weights, no raw keys stored)</div>
+        </div>
+        <button class="modal-close" data-close="modalAssistant">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="assistantStatusBanner" class="success-banner">Loading assistant configuration…</div>
+
+        <div class="form-grid">
+          <label class="modal-label">
+            Primary Assistant Provider
+            <select id="asstProvider" class="select-input">
+              <option value="active_studio_model">1. Active Studio Model (Default: Lead Compute Host)</option>
+              <option value="antigravity">2. Online / Cloud Agent — Antigravity</option>
+              <option value="cloud_api">3. Cloud API (Gemini / OpenAI-Compatible)</option>
+            </select>
+          </label>
+          <label class="modal-label">
+            Preferred Handoff Target
+            <select id="asstDispatch" class="select-input">
+              <option value="composer">Load in Prompt Composer (choose target per run)</option>
+              <option value="antigravity_prompt_md">Save PROMPT.md + Copy (Antigravity)</option>
+              <option value="opencode_web">OpenCode Web (:4096)</option>
+              <option value="open_webui">Open WebUI</option>
+            </select>
+          </label>
+          <label class="modal-label">
+            Studio Model (when compute host is online)
+            <select id="asstStudioModel" class="select-input"></select>
+          </label>
+          <label class="modal-label">
+            Offline Fallback (when compute host is offline)
+            <select id="asstOfflineFallback" class="select-input">
+              <option value="antigravity">Antigravity (Cloud Agent)</option>
+              <option value="cloud_api">Configured Cloud API</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="asstCloudSection" class="bundle-card">
+          <h4>Cloud / Online API Configuration (Secret-Free Env Var Reference)</h4>
+          <div class="form-grid">
+            <label class="modal-label">
+              Cloud Preset
+              <select id="asstCloudPreset" class="select-input">
+                <option value="antigravity">Antigravity</option>
+                <option value="gemini_api">Google Gemini API</option>
+                <option value="openai_compatible">OpenAI-Compatible Cloud API</option>
+              </select>
+            </label>
+            <label class="modal-label">
+              Cloud Model ID
+              <input type="text" id="asstCloudModel" class="text-input" placeholder="e.g. gemini-2.5-pro / gpt-4o" />
+            </label>
+            <label class="modal-label">
+              Cloud Base URL (optional)
+              <input type="text" id="asstCloudBaseUrl" class="text-input" placeholder="https://generativelanguage.googleapis.com/v1beta/openai" />
+            </label>
+            <label class="modal-label">
+              API Key Environment Variable Name (never paste raw secret!)
+              <input type="text" id="asstCloudKeyEnv" class="text-input" placeholder="e.g. GEMINI_API_KEY or OPENAI_API_KEY" />
+            </label>
+          </div>
+          <div id="asstKeyEnvStatus" class="muted-note"></div>
+        </div>
+
+        <div id="asstError" class="error-banner hidden"></div>
+        <div id="asstSuccess" class="success-banner hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-subtle" id="btnOpenCatalogFromAsst">Browse Starter Pull Catalog</button>
+        <button class="btn btn-subtle" data-close="modalAssistant">Close</button>
+        <button class="btn btn-launch" id="btnSaveAssistant">Save Assistant Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Manage Workers, Wake-on-LAN & Port Arbitration (Phase 5) -->
+  <div class="modal-backdrop hidden" id="modalWorkers">
+    <div class="modal modal-xl">
+      <div class="modal-header">
+        <div>
+          <h3>Multi-PC Workers, Wake-on-LAN &amp; Port Arbitration</h3>
+          <div class="muted-note">Headless --agent workers · Zero-inbound-LAN SSH broker or Tailscale · Reverse-tunnel port ownership</div>
+        </div>
+        <button class="modal-close" data-close="modalWorkers">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="tab-bar">
+          <button class="tab-btn active" data-wtab="profiles">1. Worker Profiles &amp; WoL</button>
+          <button class="tab-btn" data-wtab="agentcmd">2. Worker --agent Setup</button>
+          <button class="tab-btn" data-wtab="ports">3. Port Arbitration (:8005–:8008)</button>
+        </div>
+
+        <!-- Tab 1: Worker Profiles -->
+        <div id="wTabProfiles" class="ob-section">
+          <div class="subtab-bar">
+            <select id="workerEditSelect" class="select-input select-compact" aria-label="Select worker to edit">
+              <option value="__new__">+ New Worker Profile…</option>
+            </select>
+            <button class="btn btn-tiny" id="btnWorkerNew">+ New</button>
+            <button class="btn btn-tiny" id="btnWorkerProbeInModal">Probe Selected</button>
+            <button class="btn btn-danger-soft btn-tiny tab-right" id="btnWorkerDelete">Delete Worker</button>
+          </div>
+
+          <div class="form-grid">
+            <label class="modal-label">
+              Worker ID (slug)
+              <input type="text" id="wkId" class="text-input" placeholder="e.g. worker-gpu-node" />
+            </label>
+            <label class="modal-label">
+              Display Label
+              <input type="text" id="wkLabel" class="text-input" placeholder="e.g. Secondary Worker (GPU)" />
+            </label>
+            <label class="modal-label">
+              Transport Mode (Zero-Inbound-LAN Security)
+              <select id="wkTransport" class="select-input">
+                <option value="ssh_broker">SSH Broker via Lead Host (Zero inbound LAN ports)</option>
+                <option value="tailscale">Tailscale Private Mesh (Token-authenticated)</option>
+                <option value="direct">Direct HTTP (Loopback / Local Test)</option>
+              </select>
+            </label>
+            <label class="modal-label">
+              Auth Token Env Var Name (never store raw secret!)
+              <input type="text" id="wkTokenEnv" class="text-input" placeholder="STUDIO_WORKER_TOKEN" />
+            </label>
+            <label class="modal-label" id="wkEndpointWrap">
+              Worker Endpoint URL (Tailscale / Direct)
+              <input type="text" id="wkEndpointUrl" class="text-input" placeholder="http://100.x.y.z:8766" />
+            </label>
+            <label class="modal-label" id="wkBrokerAliasWrap">
+              SSH Broker Host Alias
+              <input type="text" id="wkBrokerAlias" class="text-input" placeholder="my-ssh-host" />
+            </label>
+            <label class="modal-label" id="wkBrokerPortsWrap">
+              Broker Remote / Local Loopback Port
+              <input type="number" id="wkBrokerPort" class="text-input" value="8775" min="1024" max="65535" />
+            </label>
+            <label class="modal-label">
+              Worker Local --agent Port
+              <input type="number" id="wkAgentPort" class="text-input" value="8766" min="1024" max="65535" />
+            </label>
+            <label class="modal-label">
+              Open WebUI Bridge Arbitration
+              <select id="wkBridgeArb" class="select-input">
+                <option value="dedicated_offset">Dedicated Port Offset (e.g. +100 -> :8105–:8108, zero collisions)</option>
+                <option value="shared_primary">Shared Primary Lease (:8005–:8008, Master auto-arbitrates)</option>
+              </select>
+            </label>
+            <label class="modal-label">
+              Reverse-Tunnel Port Offset
+              <input type="number" id="wkPortOffset" class="text-input" value="100" min="0" max="20000" />
+            </label>
+            <label class="modal-label">
+              Wake-on-LAN MAC Address
+              <input type="text" id="wkWolMac" class="text-input" placeholder="AA:BB:CC:DD:EE:FF" />
+            </label>
+            <label class="modal-label">
+              WoL Broadcast IP &amp; Optional SSH Relay Host ID
+              <div class="inline-two">
+                <input type="text" id="wkWolBroadcast" class="text-input" placeholder="255.255.255.255" />
+                <input type="text" id="wkWolRelay" class="text-input" placeholder="Optional relay (e.g. lead)" />
+              </div>
+            </label>
+            <label class="modal-label">
+              GPU &amp; VRAM (GB)
+              <div class="inline-two">
+                <input type="text" id="wkGpu" class="text-input" placeholder="e.g. NVIDIA RTX GPU" />
+                <input type="number" id="wkVram" class="text-input" value="12" min="0" />
+              </div>
+            </label>
+            <label class="modal-label">
+              CPU &amp; RAM (GB)
+              <div class="inline-two">
+                <input type="text" id="wkCpu" class="text-input" placeholder="e.g. AMD Ryzen / Intel Core" />
+                <input type="number" id="wkRam" class="text-input" value="64" min="0" />
+              </div>
+            </label>
+            <label class="modal-label">
+              Operating System
+              <select id="wkOs" class="select-input">
+                <option value="windows">Windows</option>
+                <option value="linux">Linux</option>
+                <option value="darwin">macOS</option>
+              </select>
+            </label>
+            <label class="modal-label">
+              Storage Drives
+              <input type="text" id="wkStorage" class="text-input" placeholder="e.g. 1 TB + 4 TB M.2 NVMe" />
+            </label>
+          </div>
+          <label class="modal-label">
+            Offload Roles (comma-separated)
+            <input type="text" id="wkRoles" class="text-input" placeholder="Headless Blender render, REAPER DAW, DaVinci NVENC, Local 14B" />
+          </label>
+          <label class="modal-label">
+            Notes
+            <input type="text" id="wkNotes" class="text-input" placeholder="Operational notes…" />
+          </label>
+          <div class="wiz-action-row">
+            <span class="muted-note" id="wkTokenEnvHint"></span>
+            <button class="btn btn-launch" id="btnSaveWorker">Save Worker Profile</button>
+          </div>
+          <div id="wkError" class="error-banner hidden"></div>
+          <div id="wkWarn" class="warn-banner hidden"></div>
+          <div id="wkSuccess" class="success-banner hidden"></div>
+        </div>
+
+        <!-- Tab 2: Agent Setup Commands -->
+        <div id="wTabAgentCmd" class="ob-section hidden">
+          <p class="muted-note">
+            Run the exact same Studio Control Center core on your secondary PC in headless <code>--agent</code> mode.
+            With <strong>SSH Broker</strong> transport, the worker binds only to <code>127.0.0.1</code> and opens an outbound SSH reverse tunnel to your SSH broker host — requiring <strong>zero inbound LAN firewall exceptions</strong>.
+          </p>
+          <label class="modal-label">
+            Windows PowerShell Command (run on Worker)
+            <textarea id="wkCmdWin" class="code-editor cmd-box" readonly></textarea>
+          </label>
+          <label class="modal-label">
+            Linux / macOS Bash Command (run on Worker)
+            <textarea id="wkCmdPosix" class="code-editor cmd-box" readonly></textarea>
+          </label>
+          <label class="modal-label">
+            Matching Token Env Var on Master (set before launching Master)
+            <input type="text" id="wkCmdMasterEnv" class="text-input" readonly />
+          </label>
+          <div class="pf-ai-actions">
+            <button class="btn btn-accent" id="btnCopyWinAgentCmd">Copy Windows --agent Command</button>
+            <button class="btn btn-subtle" id="btnCopyPosixAgentCmd">Copy Bash --agent Command</button>
+          </div>
+          <div id="wkCmdFeedback" class="success-banner hidden"></div>
+        </div>
+
+        <!-- Tab 3: Reverse-Bridge Port Arbitration -->
+        <div id="wTabPorts" class="ob-section hidden">
+          <div id="portArbSummary" class="success-banner">All reverse-tunnel port allocations are conflict-free.</div>
+          <p class="muted-note">
+            Master arbitrates Open WebUI reverse tunnels on <code>172.17.0.1</code> so Primary and Worker nodes never collide.
+            Workers using <strong>Dedicated Offset (+100)</strong> get their own non-overlapping range (<code>:8105–:8108</code>); workers using <strong>Shared Primary</strong> swap exclusive ownership of <code>:8005–:8008</code> automatically.
+          </p>
+          <div id="portArbList" class="pf-list"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-subtle" data-close="modalWorkers">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Help & Plain-English Guide -->
+  <div class="modal-backdrop hidden" id="modalHelp">
+    <div class="modal modal-xl">
+      <div class="modal-header">
+        <div>
+          <h3>Studio Control Center — Plain-English Help Guide</h3>
+          <div class="muted-note">Everything this app does, explained simply without jargon</div>
+        </div>
+        <button class="modal-close" data-close="modalHelp">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="tab-bar">
+          <button class="tab-btn active" data-helptab="start">Quick Start</button>
+          <button class="tab-btn" data-helptab="composer">Prompt Composer</button>
+          <button class="tab-btn" data-helptab="doctor">Preflight Doctor</button>
+          <button class="tab-btn" data-helptab="onboarding">Add &amp; HF Inspector</button>
+          <button class="tab-btn" data-helptab="workers">Multi-PC Workers</button>
+          <button class="tab-btn" data-helptab="safety">Power &amp; Safety</button>
+        </div>
+
+        <!-- Help Tab 1: Quick Start -->
+        <div id="helpTabStart" class="help-section">
+          <div class="help-card">
+            <h4>What is Studio Control Center?</h4>
+            <p>
+              Think of Studio Control Center as the <strong>remote control for your entire AI creative studio</strong> — covering your primary workstation, optional secondary worker PCs, and local or remote GPU compute nodes.
+              Instead of remembering SSH commands, Docker container names, tunnel ports, or config files, tick your choices across the three sections and click one button:
+            </p>
+            <ol class="help-list">
+              <li><strong>1. Environment / App:</strong> Tick one or more creative apps (for example, <strong>Blender + REAPER</strong> or a remote web studio together). The first ticked app is your <strong>Primary</strong> app (click any <strong>companion</strong> pill to promote it). Built-in guardrails automatically prevent port collisions, lock GPU conflicts until unticked, and warn if too many MCP servers or heavy local GPU apps are combined.</li>
+              <li><strong>2. AI Model / Backend (Grouped by Host):</strong> Models are grouped by configured compute host (local GPU, remote Linux servers, multi-node TP=2 clusters, and Session Control). You can tick compatible models on <em>multiple</em> hosts at once — incompatible models sharing the same GPU group automatically lock with an amber badge until you untick the conflicting item.</li>
+              <li><strong>3. AI Interface &amp; Project Folder:</strong> Tick one or more compatible AI interfaces (for example, <strong>OpenCode Web UI</strong> — recommended — alone or alongside <strong>Open WebUI</strong>). Choosing <strong>App + Model + Tunnels Only</strong> is standalone/exclusive and automatically unticks chat UIs. Pick a folder in your configured projects root with the built-in dark <strong>Browse…</strong> picker (or click <strong>+ New Project</strong>), then click <strong>Launch Studio Session</strong>.</li>
+            </ol>
+            <p class="muted-note">
+              Tip: Sections 1 and 3 start unticked on boot (Section 2 auto-ticks whatever is already live on your compute hosts). Use the <strong>Clear</strong> button on any section to reset it quickly; Launch unlocks once at least one box is ticked in all three sections.
+            </p>
+          </div>
+
+          <div class="help-grid">
+            <div class="help-card">
+              <h4>Reading the Top Status Strip &amp; Activity Log</h4>
+              <ul class="help-list">
+                <li><strong>Green dot:</strong> Ready right now (e.g. <code>Local: Ollama READY</code> or <code>Lead Host: Qwen3 (READY)</code>).</li>
+                <li><strong>Pulsing amber dot:</strong> Warming up, loading, or missing a local tunnel — flips to green automatically once ready.</li>
+                <li><strong>Cluster pill:</strong> Automatically tracks any multi-node model (such as TP=2) and shows whether its local tunnel is ready, missing, or stale.</li>
+                <li><strong>Clickable Activity Log links &amp; Quick Buttons:</strong> Any URL in the bottom Activity Log opens directly in your default browser.</li>
+              </ul>
+            </div>
+            <div class="help-card">
+              <h4>Top Bar &amp; Tools ▾ Menu at a Glance</h4>
+              <ul class="help-list">
+                <li><strong>+ Add / HF Inspector:</strong> Add a new AI model, app, or interface, or inspect any Hugging Face repo to check hardware fit.</li>
+                <li><strong>Assistant:</strong> Pick which AI assists with troubleshooting/setup and what offline fallback to use when compute hosts are off.</li>
+                <li><strong>Preflight Doctor:</strong> Opens the live health checklist and one-click safe auto-fixes for your current selection.</li>
+                <li><strong>Tools ▾ Menu:</strong> Quick access to <strong>Starter Presets</strong>, <strong>Edit Config</strong>, <strong>Reload Config</strong>, <strong>Export / Import (.zip)</strong>, network share remount (if configured), and <strong>Restart Control Center Daemon</strong> (restarts and reloads the UI in place).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Help Tab 2: Prompt Composer -->
+        <div id="helpTabComposer" class="help-section hidden">
+          <div class="help-card">
+            <h4>Why use the Contextual Prompt Composer (Section 4)?</h4>
+            <p>
+              Writing long prompts directly inside a chat box is risky — if a page reloads or an app restarts, your prompt disappears.
+              The <strong>Prompt Composer</strong> saves your draft automatically on every keystroke into your project folder (<code>.studio_prompts.json</code>) and lets you send it anywhere in one click.
+            </p>
+            <ul class="help-list">
+              <li><strong>Auto Context Header:</strong> Automatically attaches your Primary &amp; Companion apps, Primary &amp; Companion AI models, live MCP port status, and the latest checkpoint/next step from <code>SCENE_STATE.md</code>. Click <strong>Preview / Edit Header</strong> to inspect or customize it.</li>
+              <li><strong>Starter Templates:</strong> Pick a ready-made prompt blueprint tailored to your active creative app (Blender, Unreal, REAPER, DaVinci, or Imagination Studio) and click <strong>Insert</strong>.</li>
+              <li><strong>Quick Open ("hello"):</strong> Clicking a Send button with an empty box opens the target AI interface with a clean quick greeting without cluttering your saved prompt history.</li>
+              <li><strong>History &amp; Clear:</strong> Every real prompt you send is saved in <strong>History</strong> so you can reload or reuse it later. <strong>Clear</strong> empties the typing box without deleting your history.</li>
+            </ul>
+          </div>
+          <div class="help-card">
+            <h4>Choosing a Send Button</h4>
+            <ul class="help-list">
+              <li><strong>Save PROMPT.md + Copy (Antigravity):</strong> Saves the full prompt into your project as <code>PROMPT.md</code> and copies it to your clipboard so you can paste straight into Antigravity.</li>
+              <li><strong>Send → OpenCode Web (:4096):</strong> Starts headless <code>opencode serve</code> if needed (no duplicate browser tabs!), seeds a fresh session in your project folder, sends your prompt, and opens a single browser tab to watch it work.</li>
+              <li><strong>Send → OpenCode Run:</strong> Opens a terminal window and runs the prompt directly with the selected primary model.</li>
+              <li><strong>Send → Open WebUI:</strong> Opens your configured Open WebUI chat with the prompt pre-filled.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Help Tab 3: Preflight Doctor -->
+        <div id="helpTabDoctor" class="help-section hidden">
+          <div class="help-card">
+            <h4>How Automatic &amp; On-Demand Preflight Prevents Headaches</h4>
+            <p>
+              Every time you tick or change your Apps, Models, Interfaces, or Project Folder, Studio Control Center quietly runs a <strong>background Auto-Preflight</strong> (after a short pause) and updates the status pill next to Launch — without interrupting you with popups. Click the pill or <strong>Preflight Doctor</strong> anytime to inspect details.
+            </p>
+            <ul class="help-list">
+              <li><strong>Deterministic Checks First:</strong> Verifies SSH access, Docker, local app executables, MCP tools, local ports, stale tunnels, GPU conflicts, merged multi-app <code>opencode.json</code> scaffolding, and (for Open WebUI) read-only firewall &amp; tool-server status.</li>
+              <li><strong>Safe Auto-Fix:</strong> Simple local fixes — like syncing your multi-app <code>opencode.json</code> (matching your Primary model and only your ticked MCP servers), closing a stale <code>:8010</code> tunnel, or starting MCPO bridges — can be applied in one click.</li>
+              <li><strong>AI-Assisted Setup (With Guardrails):</strong> For deeper server setup (like UFW firewall rules or Open WebUI bindings), Preflight Doctor writes a ready-to-use diagnostic prompt for your AI Assistant that strictly requires <strong>your confirmation</strong> and a <code>.bak-YYYY-MM-DD</code> backup before changing any system file.</li>
+              <li><strong>Verified Combos Matrix:</strong> Remembers every App × Model × Interface combination you verify so you see a green <strong>✓ Combo Verified</strong> badge next time.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Help Tab 4: Add Wizard & HF Inspector -->
+        <div id="helpTabOnboarding" class="help-section hidden">
+          <div class="help-grid">
+            <div class="help-card">
+              <h4>1. Guided Add Wizard</h4>
+              <p>
+                Add new AI models (llama-swap, vLLM, SGLang, Ollama, OpenAI-compatible, or Local Blackwell), creative apps, or AI interfaces using simple fill-in forms.
+                Click <strong>Validate &amp; Check Ports</strong> before saving — Control Center checks for typos and warns you immediately if a port number is already taken.
+              </p>
+            </div>
+            <div class="help-card">
+              <h4>2. Hugging Face Repo Inspector</h4>
+              <p>
+                Curious whether a model on Hugging Face will fit on your hardware? Paste any repo name (like <code>Qwen/Qwen3-30B-A3B-FP8</code>) or link.
+                Control Center checks real file sizes (including split GGUF shards) and <code>config.json</code> on Hugging Face, detects Vision / Tool / MoE support, and shows green/amber/red fit cards across all of your configured workstations, remote compute hosts, and multi-node clusters.
+              </p>
+            </div>
+            <div class="help-card">
+              <h4>3. Tier 2 AI Integration Handoff</h4>
+              <p>
+                Setting up a brand-new GitHub MCP server or custom SM121 vLLM container? Paste the GitHub link, generate an integration prompt for your AI Assistant, and paste the JSON block it gives you into <strong>Apply Reviewable AI Config Patch</strong> to add it safely in one click.
+              </p>
+            </div>
+            <div class="help-card">
+              <h4>4. Starter Pull Catalog &amp; Assistant Settings</h4>
+              <p>
+                Browse curated models sorted by GPU size (no huge files are bundled inside Control Center).
+                In <strong>Assistant</strong> settings, pick whether your helper uses your Active Studio Model or automatically falls back to Antigravity / a Cloud API when remote compute hosts are powered off.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Help Tab 5: Multi-PC Workers -->
+        <div id="helpTabWorkers" class="help-section hidden">
+          <div class="help-card">
+            <h4>Driving Secondary Worker PCs Right From Your Primary Workstation</h4>
+            <p>
+              Use the <strong>Node Switcher bar</strong> right below the top header to flip between your <strong>Primary (Master)</strong> workstation, any registered <strong>Worker</strong> PCs, and the <strong>Compute Cluster &amp; Fleet Matrix</strong> overview.
+              Each workstation keeps its own <strong>independent Sections 1–3 and Project Folder selections</strong>, while the <strong>Cluster</strong> tab shows a single live matrix of what every workstation and compute host is running with one-click <strong>Re-open Tab</strong>, per-node <strong>Stop Connections</strong>, <strong>Stop All Connections</strong>, and cluster power controls.
+            </p>
+            <ul class="help-list">
+              <li><strong>Apps Run on Worker · Interfaces Open on Master:</strong> When you click <strong>Launch on Worker</strong>, creative apps, MCP bridges, and headless OpenCode run silently on the worker PC, while browser interfaces open right here on your primary monitor — including the worker's <strong>OpenCode Web UI</strong> tunneled automatically over the broker port (OpenCode Terminal is marked <code>local PC only</code>).</li>
+              <li><strong>Primary-First Compute Ownership (No Usurping):</strong> Primary always owns compute-host model switching. On a worker tab, busy compute hosts cannot be usurped (conflicting models are locked with a <code>busy</code> badge), while already-live multi-access models show a green <strong>shared · live</strong> badge so multiple workstations can run <em>concurrent sessions at the same time</em>! If a compute host is idle, workers show a <strong>free host</strong> badge and may start a model on it.</li>
+              <li><strong>Simultaneous Open WebUI (No Port Collisions):</strong> Primary uses <code>:8005–:8008</code> while workers using a dedicated <code>+100</code> offset get <code>:8105–:8108</code> so multiple instances can be driven simultaneously in Open WebUI without swapping leases.</li>
+              <li><strong>Zero-Inbound-LAN &amp; Silent Auto-Start:</strong> Workers run in headless <code>--agent</code> mode and connect via Tailscale or a single outbound SSH broker tunnel with a shared Bearer token stored only in an environment variable.</li>
+              <li><strong>Connect, Disconnect, Wake &amp; Power Controls:</strong> Use <strong>Probe Now</strong> to connect, <strong>Disconnect</strong> (or <strong>Back to Primary</strong>) to close Master's broker tunnel cleanly while leaving the worker running, <strong>Wake PC (WoL)</strong> to boot on demand, and <strong>Sleep PC</strong> / <strong>Shutdown PC</strong> when finished.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Help Tab 6: Power & Safety -->
+        <div id="helpTabSafety" class="help-section hidden">
+          <div class="help-grid">
+            <div class="help-card">
+              <h4>Closing vs. Restarting vs. Stopping vs. Shutting Down</h4>
+              <ul class="help-list">
+                <li><strong>Closing this window:</strong> Safe! Your creative apps, SSH tunnels, MCPO bridges, and OpenCode Web stay running in the background. Re-launching brings the window right back.</li>
+                <li><strong>Tools ▾ → Restart Control Center Daemon:</strong> Cleanly restarts Master's background daemon on <code>:8765</code> and reloads the browser UI automatically — handy after updating settings.</li>
+                <li><strong>Stop Local Tunnels / Stop Worker Bridges:</strong> Closes local SSH tunnels, MCPO bridges, and OpenCode Web servers on the active node without powering off compute hosts or severing worker control channels.</li>
+                <li><strong>Restore Cluster Baseline:</strong> Stops heavy multi-node models or remote web apps listed in <code>baseline</code> and returns compute hosts to their everyday state.</li>
+                <li><strong>Shutdown Cluster:</strong> Cleanly stops configured containers/services and powers off remote SSH hosts in their configured <code>shutdown_order</code>.</li>
+              </ul>
+            </div>
+            <div class="help-card">
+              <h4>Privacy &amp; Safety Promises</h4>
+              <ul class="help-list">
+                <li><strong>Loopback Only:</strong> Master Control Center listens strictly on <code>127.0.0.1</code> (this PC only) with Host/Origin/Content-Type CSRF protection.</li>
+                <li><strong>Zero Secrets on Disk:</strong> API keys, sudo passwords, and <code>STUDIO_WORKER_TOKEN</code> stay in memory or environment variables — never written into config files or exported <code>.zip</code> bundles.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-accent" data-close="modalHelp">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Shutdown Cluster -->
+  <div class="modal-backdrop hidden" id="modalShutdown">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Shutdown Compute Cluster</h3>
+        <button class="modal-close" data-close="modalShutdown">×</button>
+      </div>
+      <div class="modal-body">
+        <ol class="shutdown-steps">
+          <li>Stop local Studio tunnels, MCPO bridges &amp; OpenCode Web</li>
+          <li>Stop configured remote AI containers &amp; studio services</li>
+          <li>Power off remote SSH compute hosts in configured <code>shutdown_order</code></li>
+          <li>Wait for storage / network services to go offline cleanly</li>
+        </ol>
+        <div id="shutdownPromptBanner" class="warn-banner hidden"></div>
+        <label class="modal-label">
+          Sudo Password (optional — leave blank to try passwordless <code>sudo -n</code> first; memory-only, never saved)
+          <input type="password" id="shutdownSudoPw" class="text-input" autocomplete="off" placeholder="Optional sudo password" />
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-subtle" data-close="modalShutdown">Cancel</button>
+        <button class="btn btn-danger" id="btnConfirmShutdown">Power Off Cluster</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Studio Session</title>
+  <link id="dynFavicon" rel="icon" type="image/svg+xml" href="" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bar: #0f172a;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --pc1: #38bdf8;
+      --pc2: #2dd4bf;
+      --other: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+    .studio-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      height: 26px;
+      padding: 0 10px;
+      background: var(--bar);
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .studio-bar.hidden { display: none; }
+    .bar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .node-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+      color: #082f49;
+      background: var(--pc1);
+      flex-shrink: 0;
+    }
+    .node-pill.pc2 {
+      color: #042f2e;
+      background: var(--pc2);
+    }
+    .node-pill.other {
+      color: #1e1b4b;
+      background: var(--other);
+    }
+    .bar-meta {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+      font-weight: 500;
+    }
+    .bar-sep {
+      color: #475569;
+      margin: 0 4px;
+    }
+    .bar-iface {
+      color: var(--muted);
+    }
+    .bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .bar-btn {
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      border-radius: 4px;
+      padding: 1px 7px;
+      font-size: 10.5px;
+      cursor: pointer;
+      text-decoration: none;
+      line-height: 16px;
+    }
+    .bar-btn:hover {
+      background: rgba(56, 189, 248, 0.16);
+      color: #fff;
+      border-color: #38bdf8;
+    }
+    .peek-btn {
+      position: fixed;
+      top: 4px;
+      right: 8px;
+      z-index: 999;
+      background: rgba(15, 23, 42, 0.88);
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+      backdrop-filter: blur(4px);
+    }
+    .peek-btn.visible { display: inline-flex; align-items: center; gap: 5px; }
+    .peek-btn:hover { border-color: #38bdf8; color: #fff; }
+    iframe.app-frame {
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: var(--bg);
+    }
+    .err-box {
+      max-width: 560px;
+      margin: 64px auto;
+      padding: 20px 24px;
+      border-radius: 10px;
+      border: 1px solid #7f1d1d;
+      background: #1e1b24;
+      color: #fecaca;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell" id="shell">
+    <div class="studio-bar" id="studioBar">
+      <div class="bar-left">
+        <span class="node-pill" id="nodePill">Primary</span>
+        <span class="bar-meta" id="barMeta"></span>
+      </div>
+      <div class="bar-actions">
+        <a class="bar-btn" id="btnDirect" href="#" target="_self" title="Open the underlying URL directly without the Studio tab bar">Open Direct ↗</a>
+        <button class="bar-btn" id="btnHideBar" type="button" title="Collapse top ribbon (keeps custom browser tab title & badge)">Hide</button>
+      </div>
+    </div>
+    <button class="peek-btn" id="btnShowBar" type="button" title="Show Studio session bar"></button>
+    <iframe
+      id="appFrame"
+      class="app-frame"
+      allow="clipboard-read; clipboard-write; microphone; camera; fullscreen"
+    ></iframe>
+  </div>
+  <div class="err-box" id="errBox" style="display:none"></div>
+
+  <script>
+    (function () {
+      const qs = new URLSearchParams(window.location.search);
+      const rawUrl = (qs.get("url") || "").trim();
+      const node = (qs.get("node") || "Primary").trim();
+      const model = (qs.get("model") || "").trim();
+      const app = (qs.get("app") || "").trim();
+      const iface = (qs.get("iface") || "").trim();
+
+      function isAllowedStudioUrl(u) {
+        try {
+          const parsed = new URL(u);
+          if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+          const h = (parsed.hostname || "").toLowerCase();
+          if (h === "127.0.0.1" || h === "localhost" || h === "::1") return true;
+          if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
+          if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
+          if (/^100\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
+          if (/^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(h)) return true;
+          return false;
+        } catch {
+          return false;
+        }
+      }
+
+      // Build clear browser tab title: e.g. "Worker - Model - Blender (OpenCode)"
+      const parts = [node, model, app].filter(Boolean);
+      const baseTitle = parts.join(" - ") || "Studio Session";
+      document.title = iface ? `${baseTitle} (${iface})` : baseTitle;
+
+      // Dynamic color-coded SVG favicon ("1" sky-blue for PC1, "2" teal for PC2)
+      const isPc2 = /^pc2\b/i.test(node);
+      const isPc1 = /^pc1\b/i.test(node);
+      const bgHex = isPc2 ? "#14b8a6" : isPc1 ? "#0284c7" : "#7c3aed";
+      const glyph = isPc2 ? "2" : isPc1 ? "1" : (node.charAt(0) || "S").toUpperCase();
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">` +
+        `<rect width="32" height="32" rx="7" fill="${bgHex}"/>` +
+        `<text x="16" y="22.5" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="19" font-weight="800" fill="#ffffff">${glyph}</text>` +
+        `</svg>`;
+      document.getElementById("dynFavicon").href = "data:image/svg+xml," + encodeURIComponent(svg);
+
+      const pill = document.getElementById("nodePill");
+      pill.textContent = node;
+      if (isPc2) pill.classList.add("pc2");
+      else if (!isPc1) pill.classList.add("other");
+
+      const metaEl = document.getElementById("barMeta");
+      const metaPieces = [];
+      if (model) metaPieces.push(model);
+      if (app) metaPieces.push(app);
+      metaEl.textContent = metaPieces.join(" · ");
+      if (iface) {
+        const sep = document.createElement("span");
+        sep.className = "bar-sep";
+        sep.textContent = "·";
+        const sp = document.createElement("span");
+        sp.className = "bar-iface";
+        sp.textContent = iface;
+        if (metaPieces.length) metaEl.appendChild(sep);
+        metaEl.appendChild(sp);
+      }
+
+      const showBtn = document.getElementById("btnShowBar");
+      showBtn.textContent = `${node}${app ? " · " + app : ""}`;
+
+      if (!rawUrl || !isAllowedStudioUrl(rawUrl)) {
+        document.getElementById("shell").style.display = "none";
+        const err = document.getElementById("errBox");
+        err.style.display = "block";
+        err.textContent = "Blocked or missing studio session URL (tab wrapper only loads local/LAN studio endpoints).";
+        return;
+      }
+
+      document.getElementById("btnDirect").href = rawUrl;
+      document.getElementById("appFrame").src = rawUrl;
+
+      const bar = document.getElementById("studioBar");
+      document.getElementById("btnHideBar").addEventListener("click", () => {
+        bar.classList.add("hidden");
+        showBtn.classList.add("visible");
+      });
+      showBtn.addEventListener("click", () => {
+        bar.classList.remove("hidden");
+        showBtn.classList.remove("visible");
+      });
+    })();
+  </script>
+</body>
+</html>

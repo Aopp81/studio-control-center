@@ -1,0 +1,137 @@
+{
+  "schema_version": 2,
+  "cluster_name": "Workstation + Linux GPU Server (vLLM / llama-swap)",
+  "hosts": {
+    "lead": {
+      "id": "lead",
+      "label": "Linux GPU Server",
+      "role": "lead",
+      "ssh_alias": "gpu-server",
+      "ssh_user": "",
+      "ip": "127.0.0.1",
+      "memory_gb": 64,
+      "samba_port": 0,
+      "llama_swap_config": "~/llama-swap/config.yaml",
+      "llama_swap_port": 8080,
+      "shutdown_order": 1
+    }
+  },
+  "urls": {
+    "open_webui": "http://127.0.0.1:3000/"
+  },
+  "interfaces": [
+    {
+      "id": "opencode_web",
+      "label": "OpenCode Web UI (Browser - Recommended)",
+      "help": "Launches headless OpenCode Web UI inside your Project Folder with direct local MCP tools."
+    },
+    {
+      "id": "opencode_tui",
+      "label": "OpenCode Terminal (Shell)",
+      "help": "Opens OpenCode TUI in a terminal inside your Project Folder."
+    },
+    {
+      "id": "open_webui",
+      "label": "Open WebUI",
+      "help": "Opens Open WebUI and starts local mcpo bridges + outbound SSH reverse tunnels."
+    },
+    {
+      "id": "app_only",
+      "label": "App + Model + Tunnels Only",
+      "exclusive": true,
+      "help": "Starts the selected creative app(s), model, and tunnels without opening a chat UI."
+    }
+  ],
+  "environments": [
+    {
+      "id": "blender",
+      "label": "Blender",
+      "category": "3d",
+      "app_kind": "blender",
+      "process_name": "blender",
+      "opencode_profile": "opencode.blender.json",
+      "bridge_mode": "mcpo",
+      "local_port": 8005,
+      "remote_port": 8005,
+      "mcpo_cmd": "uvx mcpo --host 127.0.0.1 --port 8005 -- {blender_mcp_exe}",
+      "hint": "Enable the BlenderMCP add-on on :9876 inside Blender."
+    },
+    {
+      "id": "unreal",
+      "label": "Unreal Engine",
+      "category": "3d",
+      "app_kind": "unreal",
+      "process_name": "UnrealEditor",
+      "opencode_profile": "opencode.unreal.json",
+      "bridge_mode": "streamable_http",
+      "local_port": 8000,
+      "remote_port": 8007,
+      "mcpo_cmd": "",
+      "hint": "Enable built-in Unreal MCP on http://127.0.0.1:8000/mcp."
+    },
+    {
+      "id": "reaper",
+      "label": "REAPER",
+      "category": "audio",
+      "app_kind": "reaper",
+      "process_name": "reaper",
+      "opencode_profile": "opencode.reaper.json",
+      "bridge_mode": "mcpo",
+      "local_port": 8006,
+      "remote_port": 8006,
+      "mcpo_cmd": "uvx mcpo --host 127.0.0.1 --port 8006 -- reaper-mcp-server",
+      "hint": "Ensure python-reapy distant API is enabled in REAPER."
+    },
+    {
+      "id": "davinci_resolve",
+      "label": "DaVinci Resolve",
+      "category": "video",
+      "app_kind": "davinci",
+      "process_name": "Resolve",
+      "opencode_profile": "opencode.davinci.json",
+      "bridge_mode": "mcpo",
+      "local_port": 8008,
+      "remote_port": 8008,
+      "mcpo_cmd": "uvx mcpo --host 127.0.0.1 --port 8008 -- {davinci_mcp_exe}",
+      "hint": "Supports FCPXML/EDL/LUT interchange on Free and live scripting on Studio."
+    }
+  ],
+  "models": [
+    {
+      "id": "vllm_primary",
+      "label": "vLLM Server (Docker · Remote SSH)",
+      "backend": "vllm_docker",
+      "host_id": "lead",
+      "exclusive_groups": ["lead_gpu"],
+      "opencode_model": "studio-lead/primary-model",
+      "openwebui_preset_suffix": "primary-model",
+      "tunnel_local_port": 8010,
+      "tunnel_remote_port": 8010,
+      "health_url": "http://127.0.0.1:8010/health",
+      "adapter_config": {
+        "container_name": "vllm-primary",
+        "start_cmd": "docker start vllm-primary",
+        "stop_cmd": "docker stop vllm-primary",
+        "poll_timeout_secs": 300,
+        "poll_interval_secs": 6
+      },
+      "notes": "Starts a vLLM Docker container on your remote Linux GPU host and forwards :8010 locally."
+    },
+    {
+      "id": "keep_current",
+      "label": "Keep Current Model State",
+      "backend": "noop",
+      "host_id": "lead",
+      "exclusive_groups": [],
+      "opencode_model": "",
+      "openwebui_preset_suffix": "",
+      "tunnel_local_port": 0,
+      "tunnel_remote_port": 0,
+      "health_url": "",
+      "adapter_config": {},
+      "notes": "Launches only the selected creative app(s) and UI."
+    }
+  ],
+  "workers": [],
+  "baseline": {}
+}

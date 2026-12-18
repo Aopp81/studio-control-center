@@ -1,0 +1,20 @@
+# Personal / machine-local Studio Control Center runtime state
+config/cluster_config.json
+config/node_config.json
+config/verified_combos.json
+config/bridge_leases.json
+config/prompt_templates.json
+config/drafts/
+*.log
+*.bak-*
+Launch-Studio-Control-Center-v2.vbs
+
+# Python & build artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+src/studio_core/_assets/

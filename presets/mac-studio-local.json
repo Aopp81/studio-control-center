@@ -1,0 +1,130 @@
+{
+  "schema_version": 2,
+  "cluster_name": "Mac Studio / Apple Silicon Local Studio",
+  "hosts": {
+    "local": {
+      "id": "local",
+      "label": "Apple Silicon Workstation",
+      "role": "lead",
+      "ssh_alias": "",
+      "ssh_user": "",
+      "ip": "127.0.0.1",
+      "memory_gb": 64,
+      "shutdown_order": 0
+    }
+  },
+  "urls": {
+    "open_webui": "http://127.0.0.1:3000/"
+  },
+  "interfaces": [
+    {
+      "id": "opencode_web",
+      "label": "OpenCode Web UI (Browser - Recommended)",
+      "help": "Launches OpenCode Web UI inside your Project Folder with local MCP tools."
+    },
+    {
+      "id": "opencode_tui",
+      "label": "OpenCode Terminal (Shell)",
+      "help": "Opens OpenCode TUI in Terminal inside your Project Folder."
+    },
+    {
+      "id": "app_only",
+      "label": "App + Model Only",
+      "exclusive": true,
+      "help": "Starts the selected creative app and ensures the local model endpoint is ready."
+    }
+  ],
+  "environments": [
+    {
+      "id": "blender",
+      "label": "Blender",
+      "category": "3d",
+      "app_kind": "blender",
+      "process_name": "Blender",
+      "opencode_profile": "opencode.blender.json",
+      "bridge_mode": "mcpo",
+      "local_port": 8005,
+      "remote_port": 8005,
+      "mcpo_cmd": "uvx mcpo --host 127.0.0.1 --port 8005 -- {blender_mcp_exe}",
+      "hint": "Enable the BlenderMCP add-on on :9876 inside Blender."
+    },
+    {
+      "id": "reaper",
+      "label": "REAPER",
+      "category": "audio",
+      "app_kind": "reaper",
+      "process_name": "REAPER",
+      "opencode_profile": "opencode.reaper.json",
+      "bridge_mode": "mcpo",
+      "local_port": 8006,
+      "remote_port": 8006,
+      "mcpo_cmd": "uvx mcpo --host 127.0.0.1 --port 8006 -- reaper-mcp-server",
+      "hint": "Ensure python-reapy distant API is enabled in REAPER."
+    },
+    {
+      "id": "davinci_resolve",
+      "label": "DaVinci Resolve",
+      "category": "video",
+      "app_kind": "davinci",
+      "process_name": "Resolve",
+      "opencode_profile": "opencode.davinci.json",
+      "bridge_mode": "mcpo",
+      "local_port": 8008,
+      "remote_port": 8008,
+      "mcpo_cmd": "uvx mcpo --host 127.0.0.1 --port 8008 -- {davinci_mcp_exe}",
+      "hint": "Supports FCPXML/EDL/LUT interchange on Free and live scripting on Studio."
+    }
+  ],
+  "models": [
+    {
+      "id": "ollama_local",
+      "label": "Ollama Local (qwen3:32b)",
+      "backend": "ollama",
+      "host_id": "local",
+      "exclusive_groups": ["local_gpu"],
+      "opencode_model": "ollama/qwen3:32b",
+      "openwebui_preset_suffix": "qwen3:32b",
+      "tunnel_local_port": 0,
+      "tunnel_remote_port": 0,
+      "health_url": "http://127.0.0.1:11434/api/tags",
+      "adapter_config": {
+        "base_url": "http://127.0.0.1:11434",
+        "ollama_model": "qwen3:32b"
+      },
+      "notes": "Local unified-memory Ollama inference with zero SSH dependencies."
+    },
+    {
+      "id": "mlx_openai_local",
+      "label": "MLX / LM Studio OpenAI Server (:1234)",
+      "backend": "openai_compatible",
+      "host_id": "local",
+      "exclusive_groups": ["local_gpu"],
+      "opencode_model": "local-openai/default",
+      "openwebui_preset_suffix": "default",
+      "tunnel_local_port": 0,
+      "tunnel_remote_port": 0,
+      "health_url": "http://127.0.0.1:1234/v1/models",
+      "adapter_config": {
+        "base_url": "http://127.0.0.1:1234/v1",
+        "model_name": "default"
+      },
+      "notes": "Connects to any local OpenAI-compatible runtime (mlx_lm.server, LM Studio, llama-server)."
+    },
+    {
+      "id": "keep_current",
+      "label": "Keep Current Model State",
+      "backend": "noop",
+      "host_id": "local",
+      "exclusive_groups": [],
+      "opencode_model": "",
+      "openwebui_preset_suffix": "",
+      "tunnel_local_port": 0,
+      "tunnel_remote_port": 0,
+      "health_url": "",
+      "adapter_config": {},
+      "notes": "Launches only the selected creative app and UI."
+    }
+  ],
+  "workers": [],
+  "baseline": {}
+}

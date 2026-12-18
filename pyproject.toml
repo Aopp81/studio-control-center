@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "studio-control-center"
+version = "2.0.0"
+description = "Model- and hardware-agnostic Creative AI Studio Control Center (OS-independent daemon + web UI)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+studio-control-center = "studio_core.server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+studio_core = [
+  "_assets/web/*",
+  "_assets/web/js/*",
+  "_assets/presets/*",
+  "_assets/templates/*",
+]
