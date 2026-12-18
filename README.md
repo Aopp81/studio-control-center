@@ -2,6 +2,8 @@
 
 **Free & Open Source (MIT License)** — A model- and hardware-agnostic Creative AI Studio Control Center built in pure Python 3.11+ standard library (zero mandatory third-party pip dependencies). Pairs local or remote LLM servers (Ollama, vLLM, SGLang, llama-swap, OpenAI-compatible endpoints, multi-node clusters) and optional secondary worker workstations with desktop creative apps (Blender, Unreal Engine, REAPER, DaVinci Resolve) and AI harnesses (OpenCode, Open WebUI, Antigravity).
 
+![Studio Control Center v2 Dashboard](docs/screenshot-dashboard.png)
+
 > [!IMPORTANT]
 > **Disclaimer — Adapting to Your Local Environment**
 >
